@@ -61,7 +61,7 @@ _PATTERNS = {
 
 _HIGH_RISK = {
     "limitation_liability": ["unlimited liability", "no cap", "without limitation"],
-    "ip_ownership": ["all rights", "irrevocable", "perpetual", "work made for hire"],
+    "ip_ownership": ["all rights", "irrevocable", "irrevocably", "irrevoc", "in perpetuity", "perpetual", "forever", "work made for hire"],
     "termination": ["immediate termination", "without notice", "sole discretion"],
     "confidentiality": ["indefinite", "perpetual", "no exceptions"],
 }

@@ -15,7 +15,8 @@ def analyze_clause(text: str) -> dict:
 @mcp.tool()
 def analyze_contract(full_text: str, split_by: str = "\n\n") -> list:
     """Split contract into clauses and analyze each one."""
-    clauses = [c.strip() for c in full_text.split(split_by) if len(c.strip()) > 20]
+    sep = split_by if split_by else "\n\n"
+    clauses = [c.strip() for c in full_text.split(sep) if len(c.strip()) > 20]
     return [_cg.analyze(c) for c in clauses[:50]]
 
 

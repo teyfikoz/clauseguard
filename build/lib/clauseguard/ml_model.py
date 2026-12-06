@@ -54,17 +54,40 @@ def predict(text: str) -> dict:
 
     try:
         import numpy as np
-        # Input: [text] as object array
-        inp = np.array([text])
+        # rank-2 input: shape [1, 1] — ONNX pipeline expects 2D
+        inp = np.array([[text]])
         outputs = session.run(None, {"text_input": inp})
-        # outputs[0] = type label index, outputs[1] = type proba, outputs[2] = risk label
-        type_idx = int(outputs[0][0])
-        type_prob = float(outputs[1][0][type_idx]) if len(outputs) > 1 else 0.7
-        risk_idx = int(outputs[2][0]) if len(outputs) > 2 else 0
-        risk_prob = float(outputs[3][0][risk_idx]) if len(outputs) > 3 else 0.5
+        # outputs[0] = type label index or label array
+        # outputs[1] = type probas (ZipMap or ndarray)
+        # outputs[2] = risk label (optional, may not exist)
+        type_raw = outputs[0][0]
+        type_idx = int(type_raw) if isinstance(type_raw, (int, float, np.integer)) else 0
+        type_prob = 0.7
+        if len(outputs) > 1:
+            proba_out = outputs[1]
+            if hasattr(proba_out[0], 'get'):
+                # ZipMap dict
+                proba_dict = proba_out[0]
+                type_prob = float(proba_dict.get(type_idx, proba_dict.get(str(type_idx), 0.7)))
+            elif hasattr(proba_out[0], '__len__'):
+                arr = proba_out[0]
+                type_prob = float(arr[type_idx]) if type_idx < len(arr) else 0.7
 
-        clause_type = classes[type_idx] if type_idx < len(classes) else "unknown"
-        risk_level = risk_classes[risk_idx] if risk_idx < len(risk_classes) else "low"
+        risk_idx = 0
+        risk_prob = 0.5
+        if len(outputs) > 2:
+            risk_raw = outputs[2][0]
+            risk_idx = int(risk_raw) if isinstance(risk_raw, (int, float, np.integer)) else 0
+        if len(outputs) > 3:
+            risk_proba = outputs[3]
+            if hasattr(risk_proba[0], 'get'):
+                risk_prob = float(risk_proba[0].get(risk_idx, risk_proba[0].get(str(risk_idx), 0.5)))
+            elif hasattr(risk_proba[0], '__len__'):
+                arr = risk_proba[0]
+                risk_prob = float(arr[risk_idx]) if risk_idx < len(arr) else 0.5
+
+        clause_type = classes[type_idx] if classes and type_idx < len(classes) else "unknown"
+        risk_level = risk_classes[risk_idx] if risk_classes and risk_idx < len(risk_classes) else "low"
         risk_score = round(risk_prob if risk_idx > 0 else risk_prob * 0.3, 3)
 
         return {
@@ -72,6 +95,8 @@ def predict(text: str) -> dict:
             "risk_level": risk_level,
             "risk_score": risk_score,
             "confidence": round(type_prob, 3),
+            "issues": [],
+            "recommendations": [],
             "source": "onnx",
         }
     except Exception:
