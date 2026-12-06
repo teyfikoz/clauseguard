@@ -1,6 +1,6 @@
 def test_version():
     import clauseguard
-    assert clauseguard.__version__ == "1.0.0"
+    assert clauseguard.__version__ == "1.0.2"
 
 
 def test_import():

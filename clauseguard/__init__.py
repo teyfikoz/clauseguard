@@ -3,6 +3,32 @@ from .version import __version__
 from .schemas import ClauseResult, CLAUSE_TYPES, RISK_LEVELS
 from .analyzer import rule_analyze
 
+_HIGH_RISK_OVERRIDE_PATTERNS = [
+    "irrevoc",       # irrevocable, irrevocably
+    "in perpetuity",
+    "forever",
+    "unlimited liability",
+    "waive all rights",
+    "sole discretion",
+    "terminate immediately",
+    "without notice",
+    "work made for hire",
+    "all intellectual property",
+]
+
+
+def _apply_risk_override(text: str, result: dict) -> dict:
+    """Force risk_level=high if text contains high-risk patterns regardless of model output."""
+    text_lower = text.lower()
+    if any(p in text_lower for p in _HIGH_RISK_OVERRIDE_PATTERNS):
+        if result.get("risk_level") in ("low", "medium"):
+            result = dict(result)
+            result["risk_level"] = "high"
+            result["risk_score"] = max(result.get("risk_score", 0.0), 0.75)
+            if not result.get("issues"):
+                result["issues"] = ["High-risk clause pattern detected."]
+    return result
+
 
 class ClauseGuard:
     """Main interface for contract clause analysis."""
@@ -14,11 +40,11 @@ class ClauseGuard:
             from .ml_model import predict
             result = predict(text)
             if result:
-                return result
+                return _apply_risk_override(text, result)
         except Exception:
             pass
         # Fallback: rule-based
-        return rule_analyze(text).to_dict()
+        return _apply_risk_override(text, rule_analyze(text).to_dict())
 
     def analyze_batch(self, clauses: list[str]) -> list[dict]:
         return [self.analyze(c) for c in clauses]
