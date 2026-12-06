@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+clauseguard/__init__.py
+clauseguard/analyzer.py
+clauseguard/mcp_server.py
+clauseguard/ml_model.py
+clauseguard/schemas.py
+clauseguard/version.py
+clauseguard.egg-info/PKG-INFO
+clauseguard.egg-info/SOURCES.txt
+clauseguard.egg-info/dependency_links.txt
+clauseguard.egg-info/requires.txt
+clauseguard.egg-info/top_level.txt
+tests/test_basic.py
