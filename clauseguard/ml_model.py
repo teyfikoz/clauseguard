@@ -8,6 +8,8 @@ import os
 import pathlib
 from typing import Optional
 
+from .analyzer import _RECOMMENDATIONS
+
 HF_REPO = "teyfikoz/clauseguard-contract-model"
 CACHE_DIR = pathlib.Path.home() / ".cache" / "clauseguard"
 ONNX_FILE = CACHE_DIR / "clause_classifier.onnx"
@@ -96,7 +98,7 @@ def predict(text: str) -> dict:
             "risk_score": risk_score,
             "confidence": round(type_prob, 3),
             "issues": [],
-            "recommendations": [],
+            "recommendations": list(_RECOMMENDATIONS.get(clause_type, [])),
             "source": "onnx",
         }
     except Exception:
